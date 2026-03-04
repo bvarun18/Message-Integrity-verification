@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Message Integrity Verification</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI;
+}
+
+body{
+background:#0f172a;
+color:white;
+padding:40px;
+}
+
+h1{
+text-align:center;
+margin-bottom:40px;
+color:#38bdf8;
+}
+
+.container{
+display:flex;
+justify-content:center;
+gap:40px;
+align-items:flex-start;
+}
+
+.card{
+width:380px;
+background:#1e293b;
+padding:25px;
+border-radius:10px;
+box-shadow:0 5px 25px rgba(0,0,0,0.4);
+}
+
+.card h2{
+margin-bottom:15px;
+color:#38bdf8;
+}
+
+label{
+font-size:14px;
+}
+
+select,textarea{
+width:100%;
+margin-top:8px;
+padding:10px;
+border-radius:6px;
+border:none;
+background:#020617;
+color:white;
+}
+
+textarea{
+height:90px;
+resize:none;
+}
+
+button{
+width:100%;
+margin-top:12px;
+padding:10px;
+border:none;
+border-radius:6px;
+background:#3b82f6;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+background:#2563eb;
+}
+
+.sendBtn{
+background:#22c55e;
+}
+
+.sendBtn:hover{
+background:#16a34a;
+}
+
+.arrow{
+font-size:40px;
+align-self:center;
+color:#38bdf8;
+}
+
+.result{
+margin-top:15px;
+padding:12px;
+border-radius:6px;
+text-align:center;
+font-weight:bold;
+}
+
+.success{
+background:#052e16;
+color:#4ade80;
+}
+
+.error{
+background:#450a0a;
+color:#f87171;
+}
+
+.warning{
+background:#78350f;
+color:#facc15;
+}
+
+.status{
+text-align:center;
+margin-bottom:25px;
+font-size:18px;
+font-weight:bold;
+}
+
+.secure{
+color:#4ade80;
+}
+
+.tampered{
+color:#f87171;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1><i class="fa-solid fa-shield-halved"></i> Message Integrity Dashboard</h1>
+
+<div class="status" id="status">
+System Status : Waiting for Verification
+</div>
+
+<div class="container">
+
+<!-- Sender -->
+
+<div class="card">
+
+<h2><i class="fa-solid fa-paper-plane"></i> Sender</h2>
+
+<label>Hash Algorithm</label>
+
+<select id="senderAlgo">
+<option value="MD5">MD5</option>
+<option value="SHA1">SHA1</option>
+</select>
+
+<textarea id="senderMsg" placeholder="Enter message"></textarea>
+
+<button onclick="generateHash()">Generate Digest</button>
+
+<textarea id="transmittedData" placeholder="Generated message + digest"></textarea>
+
+<button class="sendBtn" onclick="sendToReceiver()">Send To Receiver</button>
+
+</div>
+
+<div class="arrow">➡</div>
+
+<!-- Receiver -->
+
+<div class="card">
+
+<h2><i class="fa-solid fa-inbox"></i> Receiver</h2>
+
+<label>Hash Algorithm</label>
+
+<select id="receiverAlgo">
+<option value="MD5">MD5</option>
+<option value="SHA1">SHA1</option>
+</select>
+
+<textarea id="receiverData" placeholder="Received message"></textarea>
+
+<button onclick="verifyIntegrity()">Verify Integrity</button>
+
+<div id="result" class="result"></div>
+
+</div>
+
+</div>
+
+<script>
+
+function computeHash(message,algorithm){
+
+if(algorithm==="MD5")
+return CryptoJS.MD5(message).toString();
+
+else
+return CryptoJS.SHA1(message).toString();
+
+}
+
+function generateHash(){
+
+const message=document.getElementById("senderMsg").value;
+const algo=document.getElementById("senderAlgo").value;
+
+const hash=computeHash(message,algo);
+
+localStorage.setItem("originalMessage",message);
+localStorage.setItem("originalHash",hash);
+
+const transmitted=message+"||"+hash;
+
+document.getElementById("transmittedData").value=transmitted;
+
+}
+
+function sendToReceiver(){
+
+document.getElementById("receiverData").value =
+document.getElementById("transmittedData").value;
+
+}
+
+function verifyIntegrity(){
+
+const transmitted=document.getElementById("receiverData").value;
+const algo=document.getElementById("receiverAlgo").value;
+
+if(!transmitted.includes("||")){
+showResult("⚠ Invalid transmission format","warning");
+return;
+}
+
+const parts=transmitted.split("||");
+
+const receivedMessage=parts[0];
+const receivedHash=parts[1];
+
+const recalculatedHash=computeHash(receivedMessage,algo);
+
+const originalMsg=localStorage.getItem("originalMessage");
+const originalHash=localStorage.getItem("originalHash");
+
+if(recalculatedHash===receivedHash){
+
+showResult("✅ Message not modified","success");
+
+document.getElementById("status").innerHTML =
+"<span class='secure'>System Status : Secure ✔</span>";
+
+return;
+}
+
+if(receivedMessage!==originalMsg){
+
+showResult("❌ Message modified","error");
+
+document.getElementById("status").innerHTML =
+"<span class='tampered'>System Status : Message Tampered ⚠</span>";
+
+return;
+}
+
+if(receivedMessage===originalMsg && receivedHash!==originalHash){
+
+showResult("⚠ Digest modified","warning");
+
+document.getElementById("status").innerHTML =
+"<span class='tampered'>System Status : Digest Tampered ⚠</span>";
+
+return;
+}
+
+}
+
+function showResult(message,type){
+
+const result=document.getElementById("result");
+
+result.className="result "+type;
+
+result.innerHTML=message;
+
+}
+
+</script>
+
+</body>
+</html>

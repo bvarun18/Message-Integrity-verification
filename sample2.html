@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Message Integrity Verification</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg,#0f172a,#1e293b);
+            color: white;
+            padding: 40px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        textarea {
+            width: 100%;
+            height: 90px;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        select, button {
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .success { color: #4ade80; }
+        .error { color: #f87171; }
+        .warning { color: #facc15; }
+
+        .status-box {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>🔐 Message Integrity Verification (MD5 / SHA1)</h2>
+
+<div class="container">
+
+    <!-- Sender -->
+    <div class="card">
+        <h3>📤 Sender</h3>
+
+        <label>Algorithm:</label>
+        <select id="algorithm">
+            <option value="MD5">MD5</option>
+            <option value="SHA1">SHA1</option>
+        </select>
+
+        <textarea id="senderMsg" placeholder="Enter your message..."></textarea>
+
+        <button onclick="generateMD()">Generate & Send</button>
+
+        <textarea id="transmittedData" placeholder="Transmitted Data"></textarea>
+    </div>
+
+    <!-- Receiver -->
+    <div class="card">
+        <h3>📥 Receiver</h3>
+
+        <button onclick="verifyMessage()">Verify Integrity</button>
+
+        <div id="result" class="result"></div>
+    </div>
+
+</div>
+
+<script>
+
+function computeHash(message, algorithm) {
+    if (algorithm === "MD5") {
+        return CryptoJS.MD5(message).toString();
+    } else {
+        return CryptoJS.SHA1(message).toString();
+    }
+}
+
+function generateMD() {
+    const msg = document.getElementById("senderMsg").value;
+    const algo = document.getElementById("algorithm").value;
+
+    const hash = computeHash(msg, algo);
+
+    // Store original for simulation comparison
+    localStorage.setItem("originalMessage", msg);
+    localStorage.setItem("originalHash", hash);
+
+    const transmitted = msg + "||" + hash;
+    document.getElementById("transmittedData").value = transmitted;
+}
+
+function verifyMessage() {
+
+    const transmitted = document.getElementById("transmittedData").value;
+    const algo = document.getElementById("algorithm").value;
+
+    if (!transmitted.includes("||")) {
+        showResult("Invalid transmitted format.", "error");
+        return;
+    }
+
+    const parts = transmitted.split("||");
+    const receivedMsg = parts[0];
+    const receivedHash = parts[1];
+
+    const calculatedHash = computeHash(receivedMsg, algo);
+
+    const originalMsg = localStorage.getItem("originalMessage");
+    const originalHash = localStorage.getItem("originalHash");
+
+    // Message intact
+    if (calculatedHash === receivedHash) {
+        showResult("✔ Message integrity verified. No modification detected.", "success");
+        return;
+    }
+
+    // Message altered
+    if (receivedMsg !== originalMsg) {
+        showResult("✖ Message content has been modified during transmission.", "error");
+        return;
+    }
+
+    // Hash altered
+    if (receivedMsg === originalMsg && receivedHash !== originalHash) {
+        showResult("⚠ Message content intact but digest has been altered.", "warning");
+        return;
+    }
+}
+
+function showResult(message, type) {
+    const resultDiv = document.getElementById("result");
+    resultDiv.className = "result " + type;
+    resultDiv.innerHTML = message;
+}
+
+</script>
+
+</body>
+</html>
